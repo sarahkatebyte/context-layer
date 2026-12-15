@@ -5,3 +5,4 @@ __pycache__/
 proxy.log
 proxy.pid
 .mcp-venv/
+support_pending.json

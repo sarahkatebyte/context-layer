@@ -508,6 +508,12 @@ async def _stream_response(kwargs: dict, event_id: str, t0: float) -> StreamingR
 
 import subprocess as _subprocess
 
+# Support tools (prototype): off by default so the normal setup is unchanged.
+# Turn on with SUPPORT_TOOLS=1 to give Astrid the ticket and log tools.
+SUPPORT_TOOLS_ON = os.environ.get("SUPPORT_TOOLS") == "1"
+if SUPPORT_TOOLS_ON:
+    import support_tools
+
 FILESYSTEM_TOOLS = [
     {
         "name": "read_file",
@@ -577,6 +583,9 @@ def _execute_tool(name: str, inputs: dict) -> str:
             )
             out = (result.stdout + result.stderr).strip()
             return out[:8000] if out else "(no output)"
+        elif SUPPORT_TOOLS_ON and name in support_tools.TOOL_NAMES | set(support_tools.NEVER):
+            # Guardrails live in support_tools; a refusal raises and comes back as an error.
+            return support_tools.execute(name, inputs)
         else:
             return f"unknown tool: {name}"
     except Exception as e:
@@ -621,7 +630,7 @@ async def complete(req: CompleteRequest):
         return await _stream_response(kwargs, route.event_id, t0)
 
     # Agentic tool loop — runs until model stops calling tools
-    kwargs["tools"] = FILESYSTEM_TOOLS
+    kwargs["tools"] = FILESYSTEM_TOOLS + (support_tools.TOOL_DEFS if SUPPORT_TOOLS_ON else [])
     tool_messages = list(messages)
     response = None
     while True:
