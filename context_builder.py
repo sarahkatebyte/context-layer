@@ -188,15 +188,31 @@ def build_context(
 # ---------------------------------------------------------------------------
 
 ROUTING_TABLE = {
-    "planning":          ("claude-opus-4-8",   "planning → opus (multi-step structural judgment)"),
-    "reasoning":         ("claude-sonnet-4-6", "reasoning → sonnet (opus reserved for planning)"),
-    "memory_ops":        ("claude-haiku-4-5",  "memory ops → haiku (cheapest, fast enough)"),
-    "simple_retrieval":  ("claude-haiku-4-5",  "simple retrieval → haiku (cheapest)"),
-    "creative":          ("claude-sonnet-4-6", "creative → sonnet (nuance without opus cost)"),
-    "structured_output": ("claude-sonnet-4-6", "structured output → sonnet (reliable schema adherence)"),
+    "planning":          ("claude-opus-5-5",   "planning → opus (multi-step structural judgment)"),
+    "reasoning":         ("claude-sonnet-5-5", "reasoning → sonnet (opus reserved for planning)"),
+    "memory_ops":        ("claude-haiku-5-5",  "memory ops → haiku (cheapest, fast enough)"),
+    "simple_retrieval":  ("claude-haiku-5-5",  "simple retrieval → haiku (cheapest)"),
+    "creative":          ("claude-sonnet-5-5", "creative → sonnet (nuance without opus cost)"),
+    "structured_output": ("claude-sonnet-5-5", "structured output → sonnet (reliable schema adherence)"),
 }
 
-DEFAULT_MODEL = ("claude-sonnet-4-6", "unclassified → sonnet (default)")
+DEFAULT_MODEL = ("claude-sonnet-5-5", "unclassified → sonnet (default)")
+
+# Current model per family. Past ES events store whatever model served them;
+# without this, a k-line match would keep routing to a retired generation forever.
+CURRENT_BY_FAMILY = {
+    "opus":   "claude-opus-5-5",
+    "sonnet": "claude-sonnet-5-5",
+    "haiku":  "claude-haiku-5-5",
+}
+
+
+def current_model(model_id: str) -> str:
+    """Map a stored model ID to the current model in the same family."""
+    for family, current in CURRENT_BY_FAMILY.items():
+        if family in model_id:
+            return current
+    return model_id
 
 
 def select_model(weights: dict[str, float], similar: list) -> tuple[str, str]:
@@ -215,7 +231,9 @@ def select_model(weights: dict[str, float], similar: list) -> tuple[str, str]:
         eff_q   = quality if quality is not None else 0.5
         past_model = s.get("model_selected")
         if score > 0.85 and eff_q >= 0.7 and past_model:
-            return past_model, f"ES k-line match (score={score:.2f}, quality={eff_q:.2f})"
+            model = current_model(past_model)
+            upgraded = f", upgraded from {past_model}" if model != past_model else ""
+            return model, f"ES k-line match (score={score:.2f}, quality={eff_q:.2f}{upgraded})"
 
     dom = dominant_task(weights)
     model, base_reason = ROUTING_TABLE.get(dom, DEFAULT_MODEL)

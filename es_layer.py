@@ -274,6 +274,7 @@ class ESMemoryLayer:
         quality_score: float = None,
         quality_ok: bool = None,
         ts: int = None,
+        phosphorylated: bool = False,
     ):
         """Index a routing event into the episodic store."""
         now = ts or int(time.time() * 1000)
@@ -295,7 +296,7 @@ class ESMemoryLayer:
             # Epigenomic defaults
             "memory_type":       "episodic",
             "tier":              "active",
-            "phosphorylated":    False,
+            "phosphorylated":    phosphorylated,
         }
         self.client.index(index=EPISODIC_INDEX, id=str(event_id), document=doc)
 

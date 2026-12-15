@@ -39,8 +39,8 @@ except ImportError:
 log = logging.getLogger("consolidator")
 logging.basicConfig(level=logging.INFO, format="%(levelname)s [%(name)s] %(message)s")
 
-EXTRACTION_MODEL = "claude-haiku-4-5"
-DEFAULT_BATCH_SIZE = 50
+EXTRACTION_MODEL = "claude-haiku-5-5"
+DEFAULT_BATCH_SIZE = 10
 MIN_TEXT_LENGTH = 50
 
 
@@ -173,6 +173,7 @@ If nothing is worth extracting, return {{"facts": [], "skills": []}}"""
         resp = await self.client.messages.create(
             model=EXTRACTION_MODEL,
             max_tokens=1024,
+            thinking={"type": "disabled"},  # Haiku 5.5 thinks by default; extraction is mechanical
             messages=[{"role": "user", "content": prompt}],
         )
 

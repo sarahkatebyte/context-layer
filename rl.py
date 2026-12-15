@@ -189,11 +189,11 @@ def bar(value, max_value, width=30, color=None):
 
 # Model cost per 1k tokens (input) - used for savings calculation
 MODEL_COST_PER_1K = {
-    "claude-opus-4-6":   0.015,
-    "claude-sonnet-4-5": 0.003,
-    "claude-haiku-4-5":  0.00025,
+    "claude-opus-5-5":   0.004,
+    "claude-sonnet-5-5": 0.002,
+    "claude-haiku-5-5":  0.0001,
 }
-BASELINE_MODEL = "claude-opus-4-6"
+BASELINE_MODEL = "claude-opus-5-5"
 
 
 def cmd_viz():
